@@ -41,7 +41,7 @@ export class PhysicsWorld {
 		);
 		this.world.addContactMaterial(
 			new CANNON.ContactMaterial(this.ballMaterial, this.pinMaterial, {
-				friction: 0.3,
+				friction: 0.5,
 				restitution: BALL_RESTITUTION
 			})
 		);
@@ -64,27 +64,27 @@ export class PhysicsWorld {
 	}
 
 	private createLaneFloor(): void {
-		const totalLength = LANE_LENGTH + APPROACH_LENGTH + PIN_DECK_LENGTH;
-		const body = new CANNON.Body({
+		// Use an infinite plane for the lane floor — much better sphere-plane
+		// collision behavior in cannon-es than box surfaces
+		const floor = new CANNON.Body({
 			mass: 0,
-			shape: new CANNON.Box(new CANNON.Vec3(LANE_WIDTH / 2, 0.025, totalLength / 2)),
+			shape: new CANNON.Plane(),
 			material: this.laneMaterial
 		});
-		body.position.set(0, -0.025, -(LANE_LENGTH / 2 - APPROACH_LENGTH / 2));
-		this.world.addBody(body);
+		// Plane faces up by default (normal = +z), rotate to face +y
+		floor.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);
+		floor.position.set(0, 0, 0);
+		this.world.addBody(floor);
 
 		// Gutter floors (lower than lane)
 		for (const side of [-1, 1]) {
 			const gutterBody = new CANNON.Body({
 				mass: 0,
-				shape: new CANNON.Box(new CANNON.Vec3(GUTTER_WIDTH / 2, 0.015, totalLength / 2)),
+				shape: new CANNON.Plane(),
 				material: this.laneMaterial
 			});
-			gutterBody.position.set(
-				side * (LANE_WIDTH / 2 + GUTTER_WIDTH / 2),
-				-GUTTER_DEPTH,
-				-(LANE_LENGTH / 2 - APPROACH_LENGTH / 2)
-			);
+			gutterBody.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);
+			gutterBody.position.set(side * (LANE_WIDTH / 2 + GUTTER_WIDTH / 2), -GUTTER_DEPTH, 0);
 			this.world.addBody(gutterBody);
 		}
 	}

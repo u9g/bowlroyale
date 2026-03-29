@@ -82,8 +82,11 @@ export class Pin {
 
 		scene.add(this.mesh);
 
-		// Physics body (simplified cylinder)
-		const shape = new CANNON.Cylinder(PIN_RADIUS_BASE * 0.5, PIN_RADIUS_BASE, PIN_HEIGHT, 8);
+		// Physics body (box approximation — more reliable collisions than cylinder in cannon-es)
+		// Slightly wider than visual to ensure chain reaction collisions reach corner pins
+		const shape = new CANNON.Box(
+			new CANNON.Vec3(PIN_RADIUS_BASE * 1.4, PIN_HEIGHT / 2, PIN_RADIUS_BASE * 1.4)
+		);
 		this.body = new CANNON.Body({
 			mass: PIN_MASS,
 			material: physicsWorld.pinMaterial
