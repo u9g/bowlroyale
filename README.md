@@ -1,42 +1,36 @@
-# sv
+# Bowl Royale
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+A 3D bowling game built with SvelteKit, Three.js, and cannon-es physics.
 
-## Creating a project
+Swipe to bowl, aim for strikes, and play a full 10-frame game with realistic pin physics and a pinsetter machine animation.
 
-If you're seeing this, you've probably already done this step. Congrats!
+## Features
 
-```sh
-# create a new project
-npx sv create my-app
-```
+- 3D bowling lane with realistic bowling alley environment
+- Swipe-based controls for speed, direction, and spin
+- Full 10-frame scoring with strikes, spares, and the 10th frame bonus
+- Physics-driven pin collisions with top-heavy pins and chain reactions
+- Animated pinsetter sweep bar and pin lowering
+- Neighboring lanes with decorative pins, seating, ball returns, and score screens
 
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-npx sv@0.13.0 create --template minimal --types ts --add prettier eslint vitest="usages:unit,component" playwright tailwindcss="plugins:none" --install npm .
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+## Development
 
 ```sh
+npm install
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
 
-## Building
-
-To create a production version of your app:
+## Build
 
 ```sh
 npm run build
+npm run preview
 ```
 
-You can preview the production build with `npm run preview`.
+## Tech Stack
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+- [SvelteKit](https://svelte.dev/docs/kit) with TypeScript
+- [Three.js](https://threejs.org/) for 3D rendering
+- [cannon-es](https://pmndrs.github.io/cannon-es/) for physics simulation
+- [Tailwind CSS](https://tailwindcss.com/) for styling
+- Deployed to GitHub Pages via GitHub Actions
