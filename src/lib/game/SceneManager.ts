@@ -7,43 +7,68 @@ export class SceneManager {
 
 	constructor(canvas: HTMLCanvasElement) {
 		this.scene = new THREE.Scene();
-		this.scene.background = new THREE.Color(0x1a1a2e);
+		this.scene.background = new THREE.Color(0x0a0a12);
+		this.scene.fog = new THREE.Fog(0x0a0a12, 15, 30);
 
 		const aspect = canvas.clientWidth / canvas.clientHeight;
-		this.camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 100);
-		this.camera.position.set(0, 2.5, 3);
-		this.camera.lookAt(0, 0, -10);
+		this.camera = new THREE.PerspectiveCamera(55, aspect, 0.05, 100);
+		this.camera.position.set(0.15, 0.35, 0.6);
+		this.camera.lookAt(0, 0.05, -4);
 
 		this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 		this.renderer.setSize(canvas.clientWidth, canvas.clientHeight);
 		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 		this.renderer.shadowMap.enabled = true;
 		this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+		this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+		this.renderer.toneMappingExposure = 0.9;
 
 		this.setupLighting();
 	}
 
 	private setupLighting(): void {
-		const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+		// Dim ambient — bowling alleys are dark overall
+		const ambient = new THREE.AmbientLight(0x8888aa, 0.3);
 		this.scene.add(ambient);
 
-		const directional = new THREE.DirectionalLight(0xffffff, 0.9);
-		directional.position.set(2, 10, 0);
-		directional.castShadow = true;
-		directional.shadow.mapSize.width = 1024;
-		directional.shadow.mapSize.height = 1024;
-		directional.shadow.camera.near = 0.5;
-		directional.shadow.camera.far = 50;
-		directional.shadow.camera.left = -5;
-		directional.shadow.camera.right = 5;
-		directional.shadow.camera.top = 25;
-		directional.shadow.camera.bottom = -25;
-		this.scene.add(directional);
+		// Main overhead light above player's lane
+		const mainLight = new THREE.SpotLight(0xfff5e6, 15, 20, Math.PI / 4, 0.5, 1);
+		mainLight.position.set(0, 3.8, -2);
+		mainLight.target.position.set(0, 0, -4);
+		mainLight.castShadow = true;
+		mainLight.shadow.mapSize.width = 1024;
+		mainLight.shadow.mapSize.height = 1024;
+		mainLight.shadow.camera.near = 0.5;
+		mainLight.shadow.camera.far = 20;
+		this.scene.add(mainLight);
+		this.scene.add(mainLight.target);
 
-		// Fill light from below/behind to reduce harsh shadows
-		const fill = new THREE.DirectionalLight(0xffffff, 0.3);
-		fill.position.set(-1, 3, 5);
-		this.scene.add(fill);
+		// Second spot for pin area
+		const pinLight = new THREE.SpotLight(0xfff5e6, 12, 15, Math.PI / 5, 0.6, 1);
+		pinLight.position.set(0, 3.8, -7);
+		pinLight.target.position.set(0, 0, -8);
+		pinLight.castShadow = true;
+		pinLight.shadow.mapSize.width = 512;
+		pinLight.shadow.mapSize.height = 512;
+		this.scene.add(pinLight);
+		this.scene.add(pinLight.target);
+
+		// Warm fill light from approach area (simulating overhead fixtures behind player)
+		const fillLight = new THREE.PointLight(0xffeedd, 3, 12, 1.5);
+		fillLight.position.set(0, 3, 2);
+		this.scene.add(fillLight);
+
+		// Subtle colored accent lights from neighboring lanes (cool blue tones)
+		for (const side of [-1, 1]) {
+			const accentLight = new THREE.PointLight(0x4466cc, 1, 10, 2);
+			accentLight.position.set(side * 3, 3, -3);
+			this.scene.add(accentLight);
+		}
+
+		// Faint glow from score screens area
+		const screenGlow = new THREE.PointLight(0x3355ff, 0.5, 6, 2);
+		screenGlow.position.set(0, 2.5, 1);
+		this.scene.add(screenGlow);
 	}
 
 	handleResize(): void {

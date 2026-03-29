@@ -52,13 +52,13 @@ export const SWIPE_SPEED_SCALE = 12;
 export const SWIPE_LATERAL_SCALE = 0.5;
 export const SWIPE_SPIN_SCALE = 10;
 
-// Camera
-export const CAM_AIMING_POS = { x: 0, y: 2.5, z: 3 };
-export const CAM_AIMING_LOOK = { x: 0, y: 0, z: -5 };
-export const CAM_FOLLOW_OFFSET = { x: 0, y: 1.5, z: 3 };
-export const CAM_IMPACT_POS = { x: 0, y: 4, z: PIN_DECK_Z + 5 };
-export const CAM_IMPACT_LOOK = { x: 0, y: 0, z: PIN_DECK_Z };
-export const CAM_LERP_SPEED = 0.03;
+// Camera — close to ball height, right at the foul line
+export const CAM_AIMING_POS = { x: 0.15, y: 0.35, z: 0.6 };
+export const CAM_AIMING_LOOK = { x: 0, y: 0.05, z: -4 };
+export const CAM_FOLLOW_OFFSET = { x: 0, y: 0.3, z: 0.8 };
+export const CAM_IMPACT_POS = { x: 0, y: 1.2, z: PIN_DECK_Z + 3 };
+export const CAM_IMPACT_LOOK = { x: 0, y: 0.1, z: PIN_DECK_Z };
+export const CAM_LERP_SPEED = 0.05;
 
 // Settling
 export const SETTLE_TIMEOUT_MS = 4000;

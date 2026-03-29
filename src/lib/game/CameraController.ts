@@ -47,17 +47,17 @@ export class CameraController {
 
 	update(ballPosition?: THREE.Vector3): void {
 		if (this.phase === 'rolling' && ballPosition) {
-			// Follow the ball from behind and above
+			// Stay close behind and slightly above the ball
 			this.targetPosition.set(
-				ballPosition.x * 0.3 + CAM_FOLLOW_OFFSET.x,
+				ballPosition.x * 0.5 + CAM_FOLLOW_OFFSET.x,
 				CAM_FOLLOW_OFFSET.y,
-				Math.max(ballPosition.z + CAM_FOLLOW_OFFSET.z, PIN_DECK_Z + 8)
+				Math.max(ballPosition.z + CAM_FOLLOW_OFFSET.z, PIN_DECK_Z + 2.5)
 			);
-			this.targetLookAt.set(ballPosition.x, 0, Math.max(ballPosition.z - 5, PIN_DECK_Z));
+			this.targetLookAt.set(ballPosition.x * 0.8, 0.05, Math.max(ballPosition.z - 3, PIN_DECK_Z));
 		}
 
-		// Smooth lerp toward targets
-		const lerpSpeed = this.phase === 'rolling' ? CAM_LERP_SPEED * 1.5 : CAM_LERP_SPEED;
+		// Smooth lerp toward targets — faster during rolling for responsiveness
+		const lerpSpeed = this.phase === 'rolling' ? CAM_LERP_SPEED * 2 : CAM_LERP_SPEED;
 		this.camera.position.lerp(this.targetPosition, lerpSpeed);
 		this.currentLookAt.lerp(this.targetLookAt, lerpSpeed);
 		this.camera.lookAt(this.currentLookAt);
