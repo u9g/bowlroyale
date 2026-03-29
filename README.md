@@ -1,5 +1,7 @@
 # Bowl Royale
 
+[Play the demo](https://u9g.github.io/bowlroyale/)
+
 A 3D bowling game built with SvelteKit, Three.js, and cannon-es physics.
 
 Swipe to bowl, aim for strikes, and play a full 10-frame game with realistic pin physics and a pinsetter machine animation.
