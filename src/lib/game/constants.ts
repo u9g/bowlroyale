@@ -9,7 +9,7 @@ export const PIN_DECK_LENGTH = 1.5;
 // Pin dimensions
 export const PIN_HEIGHT = 0.38;
 export const PIN_RADIUS_BASE = 0.057;
-export const PIN_MASS = 1.0;
+export const PIN_MASS = 0.7;
 export const PIN_SPACING = 0.2;
 
 // Ball
@@ -38,17 +38,17 @@ export const PIN_DECK_Z = -LANE_LENGTH;
 // Physics
 export const GRAVITY = -9.82;
 export const LANE_FRICTION = 0.002;
-export const PIN_FRICTION = 0.2;
+export const PIN_FRICTION = 0.4;
 export const BALL_RESTITUTION = 0.1;
-export const PIN_RESTITUTION = 0.8;
+export const PIN_RESTITUTION = 0.3;
 export const BALL_LINEAR_DAMPING = 0;
 export const BALL_ANGULAR_DAMPING = 0;
 
 // Swipe mapping
-export const MIN_BALL_SPEED = 7;
-export const MAX_BALL_SPEED = 15;
+export const MIN_BALL_SPEED = 6;
+export const MAX_BALL_SPEED = 9;
 export const MAX_SPIN = 15;
-export const SWIPE_SPEED_SCALE = 12;
+export const SWIPE_SPEED_SCALE = 8;
 export const SWIPE_LATERAL_SCALE = 0.5;
 export const SWIPE_SPIN_SCALE = 10;
 

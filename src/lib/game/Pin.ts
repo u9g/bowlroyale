@@ -91,7 +91,9 @@ export class Pin {
 			mass: PIN_MASS,
 			material: physicsWorld.pinMaterial
 		});
-		this.body.addShape(shape);
+		// Offset shape downward so the center of mass sits above the geometric center,
+		// making pins top-heavy and easier to tip over (like real bowling pins)
+		this.body.addShape(shape, new CANNON.Vec3(0, -PIN_HEIGHT * 0.15, 0));
 		this.body.allowSleep = true;
 		this.body.sleepSpeedLimit = 0.3;
 		this.body.sleepTimeLimit = 1;

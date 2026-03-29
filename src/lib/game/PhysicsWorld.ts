@@ -41,7 +41,7 @@ export class PhysicsWorld {
 		);
 		this.world.addContactMaterial(
 			new CANNON.ContactMaterial(this.ballMaterial, this.pinMaterial, {
-				friction: 0.5,
+				friction: 0.3,
 				restitution: BALL_RESTITUTION
 			})
 		);
@@ -122,13 +122,28 @@ export class PhysicsWorld {
 	}
 
 	private createBackWall(): void {
+		const pitWidth = LANE_WIDTH / 2 + GUTTER_WIDTH + 0.05;
+
+		// Back wall — spans the full lane + gutters
 		const wall = new CANNON.Body({
 			mass: 0,
-			shape: new CANNON.Box(new CANNON.Vec3(1.5, 1, 0.075)),
+			shape: new CANNON.Box(new CANNON.Vec3(pitWidth, 1, 0.075)),
 			material: this.laneMaterial
 		});
 		wall.position.set(0, 0.5, PIN_DECK_Z - PIN_DECK_LENGTH - 0.075);
 		this.world.addBody(wall);
+
+		// Side walls in the pit area behind the pins to keep the ball contained
+		const pitDepth = PIN_DECK_LENGTH / 2 + 0.075;
+		for (const side of [-1, 1]) {
+			const sideWall = new CANNON.Body({
+				mass: 0,
+				shape: new CANNON.Box(new CANNON.Vec3(0.075, 1, pitDepth)),
+				material: this.laneMaterial
+			});
+			sideWall.position.set(side * pitWidth, 0.5, PIN_DECK_Z - PIN_DECK_LENGTH / 2);
+			this.world.addBody(sideWall);
+		}
 	}
 
 	step(dt: number): void {

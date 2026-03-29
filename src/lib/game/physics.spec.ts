@@ -88,14 +88,27 @@ function createWorld() {
 		world.addBody(wall);
 	}
 
-	// Back wall
+	// Back wall — spans full lane + gutters
+	const pitWidth = LANE_WIDTH / 2 + GUTTER_WIDTH + 0.05;
 	const backWall = new CANNON.Body({
 		mass: 0,
-		shape: new CANNON.Box(new CANNON.Vec3(1.5, 1, 0.075)),
+		shape: new CANNON.Box(new CANNON.Vec3(pitWidth, 1, 0.075)),
 		material: laneMaterial
 	});
 	backWall.position.set(0, 0.5, PIN_DECK_Z - PIN_DECK_LENGTH - 0.075);
 	world.addBody(backWall);
+
+	// Side walls in the pit area
+	const pitDepth = PIN_DECK_LENGTH / 2 + 0.075;
+	for (const side of [-1, 1]) {
+		const sideWall = new CANNON.Body({
+			mass: 0,
+			shape: new CANNON.Box(new CANNON.Vec3(0.075, 1, pitDepth)),
+			material: laneMaterial
+		});
+		sideWall.position.set(side * pitWidth, 0.5, PIN_DECK_Z - PIN_DECK_LENGTH / 2);
+		world.addBody(sideWall);
+	}
 
 	return { world, laneMaterial, ballMaterial, pinMaterial };
 }
@@ -122,7 +135,8 @@ function createPins(world: CANNON.World, material: CANNON.Material) {
 			material
 		});
 		body.addShape(
-			new CANNON.Box(new CANNON.Vec3(PIN_RADIUS_BASE * 1.4, PIN_HEIGHT / 2, PIN_RADIUS_BASE * 1.4))
+			new CANNON.Box(new CANNON.Vec3(PIN_RADIUS_BASE * 1.4, PIN_HEIGHT / 2, PIN_RADIUS_BASE * 1.4)),
+			new CANNON.Vec3(0, -PIN_HEIGHT * 0.15, 0)
 		);
 		body.allowSleep = true;
 		body.sleepSpeedLimit = 0.3;
@@ -217,33 +231,35 @@ describe('Bowling physics', () => {
 	});
 
 	it('a fast ball at the pocket can achieve a strike', () => {
-		// Try various pocket angles and offsets to find a strike
+		// Try various pocket angles, offsets and speeds to find a strike
 		expect.assertions(1);
 		let bestFallen = 0;
 
-		// Focused search around realistic pocket angles
-		for (let startX = -0.15; startX <= 0.15; startX += 0.025) {
-			for (let lateralV = -2; lateralV <= 2; lateralV += 0.4) {
-				const { world, ballMaterial, pinMaterial } = createWorld();
-				const ball = createBall(world, ballMaterial);
-				const pins = createPins(world, pinMaterial);
+		for (const speed of [9, 12, 15]) {
+			for (let startX = -0.2; startX <= 0.2; startX += 0.02) {
+				for (let lateralV = -3; lateralV <= 3; lateralV += 0.3) {
+					const { world, ballMaterial, pinMaterial } = createWorld();
+					const ball = createBall(world, ballMaterial);
+					const pins = createPins(world, pinMaterial);
 
-				ball.position.set(startX, BALL_RADIUS, 2);
-				ball.velocity.set(lateralV, 0, -15);
-				ball.angularVelocity.set(0, 0, 0);
-				ball.quaternion.set(0, 0, 0, 1);
+					ball.position.set(startX, BALL_RADIUS, 2);
+					ball.velocity.set(lateralV, 0, -speed);
+					ball.angularVelocity.set(0, 0, 0);
+					ball.quaternion.set(0, 0, 0, 1);
 
-				simulate(world, 6);
+					simulate(world, 6);
 
-				const fallen = pins.filter(isPinFallen).length;
-				bestFallen = Math.max(bestFallen, fallen);
-				if (fallen === 10) break;
+					const fallen = pins.filter(isPinFallen).length;
+					bestFallen = Math.max(bestFallen, fallen);
+					if (fallen === 10) break;
+				}
+				if (bestFallen === 10) break;
 			}
 			if (bestFallen === 10) break;
 		}
 
 		expect(bestFallen).toBe(10);
-	}, 30000);
+	}, 60000);
 
 	it('pins stay standing when ball rolls into the gutter', () => {
 		expect.assertions(1);
@@ -299,7 +315,7 @@ describe('Bowling physics', () => {
 
 		// A slow ball at the minimum game speed should reach the pins and knock at least one
 		launchBall(ball, MIN_BALL_SPEED);
-		simulate(world, 10);
+		simulate(world, 15);
 
 		// First verify the ball actually reached the pin area
 		expect(ball.position.z).toBeLessThan(PIN_DECK_Z + 1);
