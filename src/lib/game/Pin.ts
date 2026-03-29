@@ -1,7 +1,16 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import type { PhysicsWorld } from './PhysicsWorld';
-import { PIN_HEIGHT, PIN_RADIUS_BASE, PIN_MASS, PIN_DECK_Z, PIN_FALLEN_ANGLE } from './constants';
+import {
+	PIN_HEIGHT,
+	PIN_RADIUS_BASE,
+	PIN_MASS,
+	PIN_DECK_Z,
+	PIN_DECK_LENGTH,
+	PIN_FALLEN_ANGLE,
+	LANE_WIDTH,
+	GUTTER_WIDTH
+} from './constants';
 
 export class Pin {
 	mesh: THREE.Group;
@@ -82,18 +91,20 @@ export class Pin {
 
 		scene.add(this.mesh);
 
-		// Physics body (box approximation — more reliable collisions than cylinder in cannon-es)
-		// Slightly wider than visual to ensure chain reaction collisions reach corner pins
-		const shape = new CANNON.Box(
-			new CANNON.Vec3(PIN_RADIUS_BASE * 1.4, PIN_HEIGHT / 2, PIN_RADIUS_BASE * 1.4)
+		// Compound physics body: box for lower body + sphere for head.
+		// The sphere sits higher, naturally raising the center of mass
+		// to make pins top-heavy and easy to tip (like real bowling pins).
+		const bodyShape = new CANNON.Box(
+			new CANNON.Vec3(PIN_RADIUS_BASE * 1.3, PIN_HEIGHT * 0.35, PIN_RADIUS_BASE * 1.3)
 		);
+		const headShape = new CANNON.Sphere(PIN_RADIUS_BASE * 0.8);
+
 		this.body = new CANNON.Body({
 			mass: PIN_MASS,
 			material: physicsWorld.pinMaterial
 		});
-		// Offset shape downward so the center of mass sits above the geometric center,
-		// making pins top-heavy and easier to tip over (like real bowling pins)
-		this.body.addShape(shape, new CANNON.Vec3(0, -PIN_HEIGHT * 0.15, 0));
+		this.body.addShape(bodyShape); // centered on body origin
+		this.body.addShape(headShape, new CANNON.Vec3(0, PIN_HEIGHT * 0.3, 0)); // above center
 		this.body.allowSleep = true;
 		this.body.sleepSpeedLimit = 0.3;
 		this.body.sleepTimeLimit = 1;
@@ -109,12 +120,46 @@ export class Pin {
 		this.update();
 	}
 
+	// Pit boundaries — pins must stay within this box
+	private static readonly PIT_MIN_Y = -0.05;
+	private static readonly PIT_MAX_Z = PIN_DECK_Z + 0.5;
+	private static readonly PIT_MIN_Z = PIN_DECK_Z - PIN_DECK_LENGTH - 0.2;
+	private static readonly PIT_MAX_X = LANE_WIDTH / 2 + GUTTER_WIDTH;
+	private static readonly PIT_MIN_X = -(LANE_WIDTH / 2 + GUTTER_WIDTH);
+
 	update(): void {
-		this.mesh.position.set(
-			this.body.position.x,
-			this.body.position.y - PIN_HEIGHT / 2,
-			this.body.position.z
-		);
+		// Hard boundary clamp: no pin body can escape the pit area
+		const pos = this.body.position;
+		const vel = this.body.velocity;
+
+		if (pos.y < Pin.PIT_MIN_Y) {
+			pos.y = Pin.PIT_MIN_Y;
+			if (vel.y < 0) vel.y = 0;
+		}
+		if (pos.z < Pin.PIT_MIN_Z) {
+			pos.z = Pin.PIT_MIN_Z;
+			if (vel.z < 0) vel.z = 0;
+		}
+		if (pos.z > Pin.PIT_MAX_Z) {
+			pos.z = Pin.PIT_MAX_Z;
+			if (vel.z > 0) vel.z = 0;
+		}
+		if (pos.x > Pin.PIT_MAX_X) {
+			pos.x = Pin.PIT_MAX_X;
+			if (vel.x > 0) vel.x = 0;
+		}
+		if (pos.x < Pin.PIT_MIN_X) {
+			pos.x = Pin.PIT_MIN_X;
+			if (vel.x < 0) vel.x = 0;
+		}
+
+		// Extra clamp for standing pins: keep on floor surface
+		if (!this.isFallenRaw() && pos.y < PIN_HEIGHT / 2 - 0.02) {
+			pos.y = PIN_HEIGHT / 2;
+			if (vel.y < 0) vel.y = 0;
+		}
+
+		this.mesh.position.set(pos.x, pos.y - PIN_HEIGHT / 2, pos.z);
 		this.mesh.quaternion.set(
 			this.body.quaternion.x,
 			this.body.quaternion.y,
@@ -123,8 +168,15 @@ export class Pin {
 		);
 	}
 
+	/** Raw fallen check without side effects — used by the floor clamp */
+	private isFallenRaw(): boolean {
+		const up = new CANNON.Vec3(0, 1, 0);
+		this.body.quaternion.vmult(up, up);
+		const tiltAngle = Math.acos(Math.min(1, Math.max(-1, up.y)));
+		return tiltAngle > PIN_FALLEN_ANGLE;
+	}
+
 	isFallen(): boolean {
-		// Check tilt: extract up vector from quaternion
 		const up = new CANNON.Vec3(0, 1, 0);
 		this.body.quaternion.vmult(up, up);
 		const tiltAngle = Math.acos(Math.min(1, Math.max(-1, up.y)));
@@ -136,6 +188,33 @@ export class Pin {
 		this.body.quaternion.copy(this.originalQuaternion);
 		this.body.velocity.setZero();
 		this.body.angularVelocity.setZero();
+		this.body.wakeUp();
+		this.update();
+	}
+
+	/** Set visual y-position directly (used during pinsetter lowering animation) */
+	setVisualPosition(y: number): void {
+		this.mesh.position.set(this.originalPosition.x, y - PIN_HEIGHT / 2, this.originalPosition.z);
+		this.mesh.quaternion.set(0, 0, 0, 1);
+	}
+
+	/** Prepare for lowering: show mesh but remove physics body */
+	prepareForLowering(): void {
+		this.mesh.visible = true;
+		if (this.physicsWorld.world.bodies.includes(this.body)) {
+			this.physicsWorld.world.removeBody(this.body);
+		}
+	}
+
+	/** Finalize after lowering: place body at original position and add to world */
+	finalizeLowering(): void {
+		this.body.position.copy(this.originalPosition);
+		this.body.quaternion.copy(this.originalQuaternion);
+		this.body.velocity.setZero();
+		this.body.angularVelocity.setZero();
+		if (!this.physicsWorld.world.bodies.includes(this.body)) {
+			this.physicsWorld.world.addBody(this.body);
+		}
 		this.body.wakeUp();
 		this.update();
 	}

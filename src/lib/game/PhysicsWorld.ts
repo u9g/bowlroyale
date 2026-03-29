@@ -24,7 +24,7 @@ export class PhysicsWorld {
 		this.world = new CANNON.World();
 		this.world.gravity.set(0, GRAVITY, 0);
 		this.world.broadphase = new CANNON.SAPBroadphase(this.world);
-		(this.world.solver as CANNON.GSSolver).iterations = 10;
+		(this.world.solver as CANNON.GSSolver).iterations = 15;
 		this.world.allowSleep = true;
 
 		// Materials
@@ -123,22 +123,23 @@ export class PhysicsWorld {
 
 	private createBackWall(): void {
 		const pitWidth = LANE_WIDTH / 2 + GUTTER_WIDTH + 0.05;
+		const wallThickness = 0.3;
 
-		// Back wall — spans the full lane + gutters
+		// Back wall — spans the full lane + gutters, thick to prevent tunneling
 		const wall = new CANNON.Body({
 			mass: 0,
-			shape: new CANNON.Box(new CANNON.Vec3(pitWidth, 1, 0.075)),
+			shape: new CANNON.Box(new CANNON.Vec3(pitWidth, 1, wallThickness)),
 			material: this.laneMaterial
 		});
-		wall.position.set(0, 0.5, PIN_DECK_Z - PIN_DECK_LENGTH - 0.075);
+		wall.position.set(0, 0.5, PIN_DECK_Z - PIN_DECK_LENGTH - wallThickness);
 		this.world.addBody(wall);
 
 		// Side walls in the pit area behind the pins to keep the ball contained
-		const pitDepth = PIN_DECK_LENGTH / 2 + 0.075;
+		const pitDepth = PIN_DECK_LENGTH / 2 + wallThickness;
 		for (const side of [-1, 1]) {
 			const sideWall = new CANNON.Body({
 				mass: 0,
-				shape: new CANNON.Box(new CANNON.Vec3(0.075, 1, pitDepth)),
+				shape: new CANNON.Box(new CANNON.Vec3(wallThickness, 1, pitDepth)),
 				material: this.laneMaterial
 			});
 			sideWall.position.set(side * pitWidth, 0.5, PIN_DECK_Z - PIN_DECK_LENGTH / 2);
@@ -147,7 +148,7 @@ export class PhysicsWorld {
 	}
 
 	step(dt: number): void {
-		this.world.step(1 / 60, dt, 3);
+		this.world.step(1 / 60, dt, 5);
 	}
 
 	dispose(): void {

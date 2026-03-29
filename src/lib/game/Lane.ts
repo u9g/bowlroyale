@@ -169,10 +169,10 @@ export class Lane {
 	}
 
 	private createBackWall(offsetX: number): void {
-		const geo = new THREE.BoxGeometry(LANE_WIDTH + GUTTER_WIDTH * 2 + 0.15, 1.5, 0.15);
+		const geo = new THREE.BoxGeometry(LANE_WIDTH + GUTTER_WIDTH * 2 + 0.15, 1.5, 0.6);
 		const mat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.8 });
 		const mesh = new THREE.Mesh(geo, mat);
-		mesh.position.set(offsetX, 0.5, PIN_DECK_Z - PIN_DECK_LENGTH - 0.075);
+		mesh.position.set(offsetX, 0.5, PIN_DECK_Z - PIN_DECK_LENGTH - 0.3);
 		this.group.add(mesh);
 	}
 

@@ -34,6 +34,11 @@ export class PinRack {
 		});
 	}
 
+	/** Get the subset of pins that are currently fallen */
+	getFallenPinObjects(): Pin[] {
+		return this.pins.filter((p) => p.mesh.visible && p.isFallen());
+	}
+
 	clearFallenPins(): void {
 		for (const pin of this.pins) {
 			if (pin.isFallen()) {
@@ -46,6 +51,20 @@ export class PinRack {
 		for (const pin of this.pins) {
 			pin.addToWorld();
 			pin.reset();
+		}
+	}
+
+	/** Prepare all pins for lowering animation (visible mesh, no physics) */
+	prepareForLowering(): void {
+		for (const pin of this.pins) {
+			pin.prepareForLowering();
+		}
+	}
+
+	/** Finalize all pins after lowering animation (physics bodies placed) */
+	finalizeLowering(): void {
+		for (const pin of this.pins) {
+			pin.finalizeLowering();
 		}
 	}
 

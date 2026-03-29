@@ -6,6 +6,7 @@ import { PinRack } from './PinRack';
 import { Lane } from './Lane';
 import { InputHandler } from './InputHandler';
 import { CameraController } from './CameraController';
+import { Pinsetter } from './Pinsetter';
 import { createEmptyFrames, calculateScores, isGameOver, rollsRemainingInFrame } from './Scoring';
 import type { GameState, GamePhase, LaunchParams } from './types';
 import { SETTLE_TIMEOUT_MS } from './constants';
@@ -18,6 +19,7 @@ export class GameEngine {
 	private lane: Lane;
 	private input: InputHandler;
 	private cameraController: CameraController;
+	private pinsetter: Pinsetter;
 	private clock: THREE.Clock;
 
 	private state: GameState;
@@ -28,8 +30,7 @@ export class GameEngine {
 	private previousPinsDown: boolean[] = new Array(10).fill(false);
 	private scoringPauseTimer = 0;
 	private scoringPauseDuration = 1500; // ms to show scoring result
-	private resetPauseTimer = 0;
-	private resetPauseDuration = 800; // ms for reset animation
+	private pinsetterReady = false;
 
 	constructor(canvas: HTMLCanvasElement, onStateChange: (state: GameState) => void) {
 		this.onStateChange = onStateChange;
@@ -43,6 +44,7 @@ export class GameEngine {
 		this.ball = new Ball(this.sceneManager.scene, this.physicsWorld);
 		this.input = new InputHandler(canvas);
 		this.cameraController = new CameraController(this.sceneManager.camera);
+		this.pinsetter = new Pinsetter(this.sceneManager.scene);
 
 		// Wire input
 		this.input.setLaunchCallback((params) => this.handleLaunch(params));
@@ -113,8 +115,8 @@ export class GameEngine {
 
 			case 'reset':
 				this.cameraController.update();
-				this.resetPauseTimer += dt * 1000;
-				if (this.resetPauseTimer > this.resetPauseDuration) {
+				this.pinsetter.update(dt);
+				if (this.pinsetterReady && !this.pinsetter.isAnimating()) {
 					this.resetForNextRoll();
 					this.transitionTo('aiming');
 				}
@@ -154,7 +156,8 @@ export class GameEngine {
 				this.scoringPauseTimer = 0;
 				break;
 			case 'reset':
-				this.resetPauseTimer = 0;
+				this.pinsetterReady = false;
+				this.startPinsetterSequence();
 				break;
 			case 'game-over': {
 				const finalScore = this.state.scores.filter((s): s is number => s !== null).at(-1) ?? 0;
@@ -164,6 +167,35 @@ export class GameEngine {
 		}
 
 		this.emitState();
+	}
+
+	private startPinsetterSequence(): void {
+		const frame = this.state.frames[this.state.currentFrame];
+		const remaining = rollsRemainingInFrame(frame, this.state.currentFrame);
+		const isNewFrame = remaining <= 0;
+		const isAllDown = this.previousPinsDown.every(Boolean);
+		const needsFullReset = isNewFrame || (this.state.currentFrame === 9 && isAllDown);
+
+		// Get fallen pins before the sweep
+		const fallenPins = this.pinRack.getFallenPinObjects();
+
+		// Step 1: Sweep bar pushes fallen pins away
+		this.pinsetter.startSweep(fallenPins, () => {
+			// Step 2: Remove fallen pin physics bodies
+			this.pinRack.clearFallenPins();
+
+			if (needsFullReset) {
+				// Step 3a: Full reset — prepare pins for lowering animation
+				this.pinRack.prepareForLowering();
+				this.pinsetter.startLowering(this.pinRack.pins, () => {
+					// Step 4: Lowering complete — mark ready
+					this.pinsetterReady = true;
+				});
+			} else {
+				// Step 3b: Second roll — no lowering needed, just mark ready
+				this.pinsetterReady = true;
+			}
+		});
 	}
 
 	private processScore(): void {
@@ -220,21 +252,17 @@ export class GameEngine {
 			if (this.state.currentFrame === 9) {
 				const allDown = this.previousPinsDown.every(Boolean);
 				if (allDown) {
-					this.pinRack.fullReset();
+					// Pins were already reset by pinsetter animation
 					this.previousPinsDown = new Array(10).fill(false);
 					this.state.pinsDown = new Array(10).fill(false);
-				} else {
-					this.pinRack.clearFallenPins();
 				}
-			} else {
-				// Second roll: fallen pins stay cleared
-				this.pinRack.clearFallenPins();
+				// If not all down, fallen were already cleared by pinsetter sweep
 			}
+			// For normal frames, fallen were already cleared by pinsetter sweep
 		} else {
-			// Next frame
+			// Next frame — pins were already reset by pinsetter animation
 			this.state.currentFrame++;
 			this.state.currentRoll = 0;
-			this.pinRack.fullReset();
 			this.previousPinsDown = new Array(10).fill(false);
 			this.state.pinsDown = new Array(10).fill(false);
 		}
@@ -274,6 +302,7 @@ export class GameEngine {
 		this.input.dispose();
 		this.ball.dispose();
 		this.pinRack.dispose();
+		this.pinsetter.dispose();
 		this.lane.dispose();
 		this.physicsWorld.dispose();
 		this.sceneManager.dispose();

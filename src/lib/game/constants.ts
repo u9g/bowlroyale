@@ -45,7 +45,7 @@ export const BALL_LINEAR_DAMPING = 0;
 export const BALL_ANGULAR_DAMPING = 0;
 
 // Swipe mapping
-export const MIN_BALL_SPEED = 6;
+export const MIN_BALL_SPEED = 7;
 export const MAX_BALL_SPEED = 9;
 export const MAX_SPIN = 15;
 export const SWIPE_SPEED_SCALE = 8;
